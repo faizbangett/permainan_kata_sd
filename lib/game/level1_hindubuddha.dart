@@ -5,6 +5,9 @@ import 'package:flame/game.dart';
 import '../landing_page.dart';
 import 'level2_hindubuddha.dart';
 import '../utils/level_manager.dart';
+import '../utils/audio_manager.dart';
+import 'package:permainan_kata_anak_sd/services/database_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 // Pindahkan enum ke level atas
 enum WordDirection { horizontal, vertical, diagonal }
@@ -33,9 +36,11 @@ class Level1HinduBuddha extends StatefulWidget {
 class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
   // Definisikan gridSize sebagai konstanta kelas
   static const int GRID_SIZE = 12;
+  static const int MAX_TIME = 300; // 5 menit dalam detik
 
   late Timer timer;
-  int seconds = 0;
+  int seconds = MAX_TIME;
+  int elapsedSeconds = 0; // Tambah variabel untuk menghitung waktu yang digunakan
   int score = 0;
 
   // Data kata dan pertanyaan terkait dengan urutan
@@ -53,7 +58,7 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
       'word': 'TARUMANEGARA',
       'question':
           'Kerajaan Hindu tertua di Pulau Jawa yang terkenal dengan prasasti Tugu',
-      'image': 'assets/images_hindubuddha/peninggalan_tarumanegara.jpg',
+      'image': 'assets/images_hindubuddha/peninggalan_tarumanegara.png',
       'isFound': false,
       'isUnlocked': false,
       'isVisible': false,
@@ -254,7 +259,7 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
 
     setState(() {
       selectedCells =
-            calculateSelectedCells(startRow, startCol, currentRow, currentCol);
+          calculateSelectedCells(startRow, startCol, currentRow, currentCol);
     });
   }
 
@@ -327,7 +332,7 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
       setState(() {
         orderedQuestions[currentQuestionIndex]['isFound'] = true;
         correctCells.addAll(selectedCells);
-        score += 10;
+        score += 20;
 
         // Unlock pertanyaan berikutnya jika ada
         if (currentQuestionIndex < orderedQuestions.length - 1) {
@@ -337,7 +342,6 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
         }
 
         showCorrectAnswerDialog();
-
         // Cek apakah semua pertanyaan sudah ditemukan
         if (orderedQuestions.every((q) => q['isFound'])) {
           showCompletionDialog();
@@ -350,82 +354,236 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text('Jawaban Benar!'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Text(
-                'Anda menemukan kata "${orderedQuestions[currentQuestionIndex - 1]['word']}"'),
-            if (currentQuestionIndex < orderedQuestions.length)
-              Text('\nPertanyaan selanjutnya telah dibuka'),
+            Container(
+              width: double.infinity,
+              height: 400,
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage('assets/icons/dialog_complete.png'),
+                  fit: BoxFit.fill,
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Anda menemukan kata "${orderedQuestions[currentQuestionIndex - 1]['word']}"',
+                    style: const TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 14,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (currentQuestionIndex < orderedQuestions.length)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        'Pertanyaan selanjutnya telah dibuka',
+                        style: const TextStyle(
+                          fontFamily: 'Bestime',
+                          fontSize: 14,
+                          color: Color.fromARGB(255, 182, 134, 86),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  const SizedBox(height: 30),
+                  GestureDetector(
+                    onTap: () {
+                      AudioManager.playClickSound();
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      width: 150,
+                      height: 50,
+                      decoration: const BoxDecoration(
+                        image: DecorationImage(
+                          image: AssetImage('assets/icons/button.png'),
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'OK',
+                          style: TextStyle(
+                            fontFamily: 'Bestime',
+                            fontSize: 16,
+                            color: Color.fromARGB(255, 65, 44, 23),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
       ),
     );
   }
 
-  void showCompletionDialog() {
+  void showCompletionDialog() async{
+    timer.cancel(); // Hentikan timer ketika permainan selesai
     // Simpan status level 1 selesai
-    LevelManager.setLevelCompleted(1, true);
+    LevelManager.setLevelCompleted(1, true, LevelManager.TYPE_HINDU_BUDDHA);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await DatabaseService().saveScore(
+        userId: user.uid,
+        score: score,
+        formattedTime: formatTime(elapsedSeconds),
+        levelName: "Level 1",
+        category: "Hindu Buddha",
+      );
+    }
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Selamat!'),
-        content:
-            const Text('Anda telah menyelesaikan semua jawaban dengan benar.'),
-        actions: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const Level1HinduBuddha(),
-                    ),
-                  );
-                },
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 400, // Sesuaikan tinggi background
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage('assets/icons/dialog_complete.png'),
+                  fit: BoxFit.fill,
+                ),
+                borderRadius: BorderRadius.circular(16),
               ),
-              IconButton(
-                icon: const Icon(Icons.menu),
-                onPressed: () {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => LandingPage(
-                        onStart: () {},
-                        onStats: () {},
+            ),
+            // Isi konten berada tepat di tengah gambar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Anda telah menyelesaikan semua jawaban dengan benar.',
+                    style: TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 14,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Total Skor: $score',
+                    style: const TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 12,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Total Waktu: ${formatTime(elapsedSeconds)}',
+                    style: const TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 12,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 25),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          AudioManager.playClickSound();
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const Level1HinduBuddha(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('assets/icons/restart.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    (route) => false,
-                  );
-                },
+                      const SizedBox(width: 20),
+                      GestureDetector(
+                        onTap: () {
+                          AudioManager.playClickSound();
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LandingPage(
+                                onStart: () {},
+                                onStats: () {},
+                              ),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('assets/icons/menu.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      GestureDetector(
+                        onTap: () {
+                          AudioManager.playClickSound();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const Level2HinduBuddha(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('assets/icons/next.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              IconButton(
-                icon: const Icon(Icons.arrow_forward),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const Level2HinduBuddha(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -433,105 +591,212 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          const SizedBox(height: 40),
-
-          // Header (Timer, Menu, Score)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Text(
-                'Waktu: ${formatTime(seconds)}',
-                style: const TextStyle(fontSize: 20, color: Colors.black),
-              ),
-              IconButton(
-                icon: const Icon(Icons.menu),
-                onPressed: () {
-                  _showMenuDialog(context);
-                },
-              ),
-              Text(
-                'Skor: $score',
-                style: const TextStyle(fontSize: 20, color: Colors.black),
-              ),
-            ],
+      body: Container(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/background_permainan.png'),
+            fit: BoxFit.cover,
           ),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 40),
 
-          const SizedBox(height: 20),
-
-          // Grid Area
-          Expanded(
-            child: SingleChildScrollView(
-              physics:
-                  const NeverScrollableScrollPhysics(), // Prevent scrolling while selecting
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    // Word Search Grid
-                    AspectRatio(
-                      aspectRatio: 1, // Make grid square
+            // Header (Timer, Menu, Score)
+            Row(
+              children: [
+                // Kiri (Timer)
+                Flexible(
+                  flex: 2,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 22.0),
                       child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        width: 120,
+                        height: 45,
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
+                          image: DecorationImage(
+                            image: AssetImage('assets/icons/grey_button.png'),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${formatTime(seconds)}',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: Colors.black,
+                              fontFamily: 'Bestime',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Tengah (Menu Icon)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: GestureDetector(
+                    onTap: () {
+                      AudioManager.playClickSound();
+                      _showMenuDialog(context);
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Image.asset(
+                        'assets/icons/menu.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Kanan (Skor)
+                Flexible(
+                  flex: 2,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 22.0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        width: 120,
+                        height: 45,
+                        decoration: BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage('assets/icons/grey_button.png'),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '$score',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: Colors.black,
+                              fontFamily: 'Bestime',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 15),
+
+            // Grid Area
+            Expanded(
+              child: SingleChildScrollView(
+                physics:
+                    const NeverScrollableScrollPhysics(), // Prevent scrolling while selecting
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      // Word Search Grid
+                      AspectRatio(
+                        aspectRatio: 1, // Make grid square
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: GestureDetector(
+                            onPanStart: (details) {
+                              setState(() {
+                                startDrag = details.globalPosition;
+                                selectedCells.clear();
+                              });
+                            },
+                            onPanUpdate: (details) {
+                              updateSelectedCells(details.globalPosition);
+                            },
+                            onPanEnd: (details) {
+                              checkSelection();
+                              setState(() {
+                                startDrag = null;
+                                selectedCells.clear();
+                              });
+                            },
+                            child: GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(16.0),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: GRID_SIZE,
+                                childAspectRatio: 1,
+                                crossAxisSpacing: 1,
+                                mainAxisSpacing: 1,
+                              ),
+                              itemCount: GRID_SIZE * GRID_SIZE,
+                              itemBuilder: (context, index) {
+                                final row = index ~/ GRID_SIZE;
+                                final col = index % GRID_SIZE;
+                                final isSelected = selectedCells.contains(
+                                    Offset(col.toDouble(), row.toDouble()));
+                                final isCorrect = correctCells.contains(
+                                    Offset(col.toDouble(), row.toDouble()));
+
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                        color: Colors.grey.withOpacity(0.5)),
+                                    color: isCorrect
+                                        ? Colors.green.withOpacity(0.3)
+                                        : isSelected
+                                            ? Colors.blue.withOpacity(0.3)
+                                            : Colors.white,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      grid[row][col],
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontFamily: 'Bestime',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Gambar peninggalan
+                      Container(
+                        height: 200,
+                        width: double.infinity,
+                        margin: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: GestureDetector(
-                          onPanStart: (details) {
-                            setState(() {
-                              startDrag = details.globalPosition;
-                              selectedCells.clear();
-                            });
-                          },
-                          onPanUpdate: (details) {
-                            updateSelectedCells(details.globalPosition);
-                          },
-                          onPanEnd: (details) {
-                            checkSelection();
-                            setState(() {
-                              startDrag = null;
-                              selectedCells.clear();
-                            });
-                          },
-                          child: GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(16.0),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: GRID_SIZE,
-                              childAspectRatio: 1,
-                              crossAxisSpacing: 1,
-                              mainAxisSpacing: 1,
-                            ),
-                            itemCount: GRID_SIZE * GRID_SIZE,
-                            itemBuilder: (context, index) {
-                              final row = index ~/ GRID_SIZE;
-                              final col = index % GRID_SIZE;
-                              final isSelected = selectedCells.contains(
-                                  Offset(col.toDouble(), row.toDouble()));
-                              final isCorrect = correctCells.contains(
-                                  Offset(col.toDouble(), row.toDouble()));
-
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset(
+                            orderedQuestions[currentQuestionIndex]['image'],
+                            fit: BoxFit.fill,
+                            errorBuilder: (context, error, stackTrace) {
                               return Container(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                      color: Colors.grey.withOpacity(0.5)),
-                                  color: isCorrect
-                                      ? Colors.green.withOpacity(0.3)
-                                      : isSelected
-                                          ? Colors.blue.withOpacity(0.3)
-                                          : Colors.white,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    grid[row][col],
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                color: Colors.grey[200],
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.image_not_supported,
+                                    size: 60,
+                                    color: Colors.grey,
                                   ),
                                 ),
                               );
@@ -539,56 +804,48 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
                           ),
                         ),
                       ),
-                    ),
 
-                    // Gambar peninggalan
-                    Container(
-                      height: 200,
-                      width: double.infinity,
-                      margin: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.asset(
-                          orderedQuestions[currentQuestionIndex]['image'],
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: Colors.grey[200],
-                              child: const Center(
-                                child: Icon(
-                                  Icons.image_not_supported,
-                                  size: 50,
-                                  color: Colors.grey,
-                                ),
+                      // Pertanyaan yang sedang aktif
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        child: Stack(
+                          children: [
+                            // Outline text
+                            Text(
+                              orderedQuestions[currentQuestionIndex]
+                                  ['question'],
+                              style: TextStyle(
+                                fontFamily: 'Bestime',
+                                fontSize: 15,
+                                foreground: Paint()
+                                  ..style = PaintingStyle.stroke
+                                  ..strokeWidth = 2
+                                  ..color =
+                                      const Color.fromARGB(255, 65, 44, 23),
                               ),
-                            );
-                          },
+                              textAlign: TextAlign.center,
+                            ),
+                            // Fill text
+                            Text(
+                              orderedQuestions[currentQuestionIndex]
+                                  ['question'],
+                              style: const TextStyle(
+                                fontFamily: 'Bestime',
+                                fontSize: 15,
+                                color: Color.fromARGB(255, 182, 134, 86),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-
-                    // Pertanyaan yang sedang aktif
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        orderedQuestions[currentQuestionIndex]['question'],
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Colors.black,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -602,9 +859,143 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
   void startTimer() {
     timer = Timer.periodic(Duration(seconds: 1), (timer) {
       setState(() {
-        seconds++;
+        if (seconds > 0) {
+          seconds--;
+          elapsedSeconds++; // Increment waktu yang telah berlalu
+        } else {
+          timer.cancel();
+          showTimeUpDialog();
+        }
       });
     });
+  }
+
+  void showTimeUpDialog() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await DatabaseService().saveScore(
+        userId: user.uid,
+        score: score,
+        formattedTime: formatTime(elapsedSeconds),
+        levelName: "Level 1",
+        category: "Hindu Buddha",
+      );
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 400, // Sesuaikan dengan tinggi gambar background
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage('assets/icons/timeout.png'),
+                  fit: BoxFit.fill,
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Waktu permainan telah habis.',
+                    style: TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 14,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Total Skor: $score',
+                    style: const TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 12,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Total Waktu: ${formatTime(elapsedSeconds)}',
+                    style: const TextStyle(
+                      fontFamily: 'Bestime',
+                      fontSize: 12,
+                      color: Color.fromARGB(255, 182, 134, 86),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 30),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          AudioManager.playClickSound();
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const Level1HinduBuddha(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('assets/icons/restart.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      GestureDetector(
+                        onTap: () {
+                          AudioManager.playClickSound();
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LandingPage(
+                                onStart: () {},
+                                onStats: () {},
+                              ),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('assets/icons/menu.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -616,64 +1007,129 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
   void _showMenuDialog(BuildContext context) {
     showDialog(
       context: context,
-      barrierDismissible: false, // User harus memilih salah satu opsi
+      barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.black.withOpacity(0.9),
-          title: const Text(
-            'Menu Permainan',
-            style: TextStyle(color: Colors.white),
-            textAlign: TextAlign.center,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              // Button Lanjut
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context); // Kembali ke permainan
-                },
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(200, 50),
+              Container(
+                width: double.infinity,
+                height: 400,
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage('assets/icons/cover_menu.png'),
+                    fit: BoxFit.fill,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Text('Lanjut'),
               ),
-              const SizedBox(height: 10),
-              // Button Restart
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => Level1HinduBuddha(),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(200, 50),
-                ),
-                child: const Text('Restart'),
-              ),
-              const SizedBox(height: 10),
-              // Button Keluar
-              ElevatedButton(
-                onPressed: () {
-                  // Kembali ke landing page
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => LandingPage(
-                        onStart: () {},
-                        onStats: () {},
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Button Lanjut
+                    GestureDetector(
+                      onTap: () {
+                        AudioManager.playClickSound();
+                        Navigator.pop(context);
+                      },
+                      child: Container(
+                        width: 170,
+                        height: 50,
+                        decoration: const BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage('assets/icons/grey_button.png'),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Lanjut',
+                            style: TextStyle(
+                              fontFamily: 'Bestime',
+                              fontSize: 16,
+                              color: Color.fromARGB(255, 65, 44, 23),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    (route) => false, // Hapus semua halaman sebelumnya
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(200, 50),
+                    const SizedBox(height: 18),
+                    // Button Restart
+                    GestureDetector(
+                      onTap: () {
+                        AudioManager.playClickSound();
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Level1HinduBuddha(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: 170,
+                        height: 50,
+                        decoration: const BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage('assets/icons/grey_button.png'),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Restart',
+                            style: TextStyle(
+                              fontFamily: 'Bestime',
+                              fontSize: 16,
+                              color: Color.fromARGB(255, 65, 44, 23),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    // Button Keluar
+                    GestureDetector(
+                      onTap: () {
+                        AudioManager.playClickSound();
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => LandingPage(
+                              onStart: () {},
+                              onStats: () {},
+                            ),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      child: Container(
+                        width: 170,
+                        height: 50,
+                        decoration: const BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage('assets/icons/grey_button.png'),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Keluar',
+                            style: TextStyle(
+                              fontFamily: 'Bestime',
+                              fontSize: 16,
+                              color: Color.fromARGB(255, 65, 44, 23),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Text('Keluar'),
               ),
             ],
           ),
@@ -687,9 +1143,9 @@ class _Level1HinduBuddhaState extends State<Level1HinduBuddha> {
 class GameLevel1 extends FlameGame {
   @override
   Color backgroundColor() => Colors.white;
-  
+
   @override
   Future<void> onLoad() async {
     // Bisa ditambahkan komponen lain jika diperlukan
   }
-} 
+}

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "981802235015",
+    "project_id": "heirnusa",
+    "storage_bucket": "heirnusa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:981802235015:android:5dc05fece10bb33333f422",
+        "android_client_info": {
+          "package_name": "com.example.permainan_kata_anak_sd"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "981802235015-sdfba373stjkqpa4jskd234o7j7p7uqt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.permainan_kata_anak_sd",
+            "certificate_hash": "e371d38edbc45a0b0b23e99a85e0aac4a43ab463"
+          }
+        },
+        {
+          "client_id": "981802235015-bdpvoe48d1pad9pvurl6ik66hgeiepun.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATq11for4M4yrX07i1TvNdbrAwSf5YP2s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "981802235015-bdpvoe48d1pad9pvurl6ik66hgeiepun.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

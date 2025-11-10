@@ -2,7 +2,7 @@ name: permainan_kata_anak_sd
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.4 <4.0.0'
+  sdk: ">=3.3.4 <4.0.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -31,6 +31,13 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.2.2
+  sqflite: ^2.0.0+4
+  path: ^1.8.0
+  audioplayers: ^5.2.1
+  firebase_core: ^2.24.2
+  firebase_auth: ^4.15.3
+  firebase_database: ^10.3.8
+  google_sign_in: ^6.2.1
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -53,7 +60,6 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
@@ -62,10 +68,107 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images_hindubuddha/peninggalan_kutai.jpg
-    - assets/images_hindubuddha/peninggalan_tarumanegara.jpg
+    - assets/images_hindubuddha/peninggalan_tarumanegara.png
     - assets/images_hindubuddha/peninggalan_sriwijaya.jpg
     - assets/images_hindubuddha/peninggalan_mataram.jpg
     - assets/images_hindubuddha/peninggalan_majapahit.jpg
+    - assets/images_hindubuddha/peninggalan_kediri.jpg
+    - assets/images_hindubuddha/peninggalan_singosari.jpg
+    - assets/images_hindubuddha/peninggalan_kalingga.jpg
+
+    - assets/images_islam/peninggalan_aceh.png
+    - assets/images_islam/peninggalan_banten.png
+    - assets/images_islam/peninggalan_demak.png
+    - assets/images_islam/peninggalan_ternate.png
+    - assets/images_islam/peninggalan_tidore.png
+    - assets/images_islam/peninggalan_samuderapasai.png
+    - assets/images_islam/peninggalan_gowatallo.png
+
+    - assets/icons/button.png
+    - assets/icons/dialog_complete.png
+    - assets/icons/exit.png
+    - assets/icons/info.png
+    - assets/icons/menu.png
+    - assets/icons/next.png
+    - assets/icons/restart.png
+    - assets/icons/screen.png
+    - assets/icons/setting.png
+    - assets/icons/start.png
+    - assets/icons/stats.png
+    - assets/icons/title.png
+    - assets/icons/covertext.png
+    - assets/icons/sound.png
+    - assets/icons/music.png
+    - assets/icons/sound_off.png
+    - assets/icons/music_off.png
+    - assets/icons/grey_button.png
+    - assets/icons/popup.png
+    - assets/icons/playing.png
+    - assets/icons/learning.png
+    - assets/icons/text.png
+    - assets/icons/answear.png
+    - assets/icons/title_small.png
+    - assets/icons/title_game.png
+    - assets/icons/textfield.png
+    - assets/icons/timeout.png
+    - assets/icons/cover_menu.png
+    - assets/icons/title_belajar.png
+    - assets/icons/title_bermain.png
+    - assets/icons/profile.png
+
+    - assets/images_wilayah/wilayah_aceh.png
+    - assets/images_wilayah/wilayah_banten.png
+    - assets/images_wilayah/wilayah_demak.png
+    - assets/images_wilayah/wilayah_gowa.png
+    - assets/images_wilayah/wilayah_kalingga.png
+    - assets/images_wilayah/wilayah_kediri.png
+    - assets/images_wilayah/wilayah_kutai.png
+    - assets/images_wilayah/wilayah_majapahit.png
+    - assets/images_wilayah/wilayah_samudrapasai.png
+    - assets/images_wilayah/wilayah_sriwijaya.png
+    - assets/images_wilayah/wilayah_ternate.png
+    - assets/images_wilayah/wilayah_tidore.png
+    - assets/images_wilayah/wilayah_tarumanegara.png
+
+    - assets/images_raja/raja_aceh.png
+    - assets/images_raja/raja_banten.png
+    - assets/images_raja/raja_demak.png
+    - assets/images_raja/raja_gowa.png
+    - assets/images_raja/raja_kalingga.png
+    - assets/images_raja/raja_kediri.png
+    - assets/images_raja/raja_kutai.png
+    - assets/images_raja/raja_majapahit.png
+    - assets/images_raja/raja_samudrapasai.png
+    - assets/images_raja/raja_singasari.png
+    - assets/images_raja/raja_sriwijaya.png
+    - assets/images_raja/raja_tarumanegara.png
+    - assets/images_raja/raja_ternate.png
+    - assets/images_raja/raja_tidore.png
+
+    - assets/materi_kerajaan_hindubuddha/materi_kalingga.png
+    - assets/materi_kerajaan_hindubuddha/materi_kutai.png
+    - assets/materi_kerajaan_hindubuddha/materi_mataram.png
+    - assets/materi_kerajaan_hindubuddha/materi_majapahit.png
+    - assets/materi_kerajaan_hindubuddha/materi_sriwijaya.png
+    - assets/materi_kerajaan_hindubuddha/materi_kediri.png
+    - assets/materi_kerajaan_hindubuddha/materi_singasari.png
+    - assets/materi_kerajaan_hindubuddha/materi_tarumanegara.png
+
+    - assets/materi_kerajaan_islam/materi_aceh.png
+    - assets/materi_kerajaan_islam/materi_banten.png
+    - assets/materi_kerajaan_islam/materi_demak.png
+    - assets/materi_kerajaan_islam/materi_gowatallo.png
+    - assets/materi_kerajaan_islam/materi_samuderapasai.png
+    - assets/materi_kerajaan_islam/materi_ternate.png
+    - assets/materi_kerajaan_islam/materi_tidore.png
+
+    - assets/images/background.jpg
+    - assets/images/background_loginregister.png
+    - assets/images/background_permainan.png
+    - assets/images/background_materi.png
+    - assets/music/game.mp3
+    - assets/music/music.mp3
+    - assets/music/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware
@@ -92,3 +195,7 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+  fonts:
+    - family: Bestime
+      fonts:
+        - asset: assets/font/bestime.ttf

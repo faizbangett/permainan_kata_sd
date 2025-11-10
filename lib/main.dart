@@ -1,10 +1,22 @@
 import 'package:flutter/material.dart';
-import 'landing_page.dart';
-import 'start_page.dart';
-import 'instruction_page.dart';
-import 'setting_page.dart';
+import 'package:permainan_kata_anak_sd/utils/wrapper.dart';
+import 'utils/audio_manager.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AudioManager.instance.init();
+
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    print('Firebase initialized successfully');
+  } catch (e) {
+    print('Error initializing Firebase: $e');
+  }
+
   runApp(const MyApp());
 }
 
@@ -14,6 +26,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Indonesian Kingdom',
       theme: ThemeData(
         primarySwatch: Colors.blue,
@@ -26,25 +39,17 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: LandingPage(
-        onStart: () {
-          // Fungsi ini sekarang ditangani langsung di LandingPage
-        },
-        onStats: () {
-          // TODO: Implementasi navigasi ke halaman statistik
-          print('Stats button pressed');
-        },
-      ),
-      routes: {
-        '/start': (context) => StartPage(
-              onKingdomSelected: (kingdom) {
-                print('Kerajaan yang dipilih: $kingdom');
-                // TODO: Implementasi navigasi ke halaman game
-              },
-            ),
-        '/instructions': (context) => const InstructionsPage(),
-        '/settings': (context) => const SettingsPage(),
-      },
+      home: Wrapper(),
+      // routes: {
+      //   '/start': (context) => StartPage(
+      //         onKingdomSelected: (kingdom) {
+      //           print('Kerajaan yang dipilih: $kingdom');
+      //           // TODO: Implementasi navigasi ke halaman game
+      //         },
+      //       ),
+      //   '/instructions': (context) => const InstructionsPage(),
+      //   '/settings': (context) => SettingsPage(),
+      // },
     );
   }
 }

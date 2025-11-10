@@ -1,86 +1,99 @@
 import 'package:flutter/material.dart';
-import 'account_page.dart';
+import 'utils/audio_manager.dart';
+import 'package:permainan_kata_anak_sd/auth/auth.dart';
+// import 'package:permainan_kata_anak_sd/auth/register.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({Key? key}) : super(key: key);
+  final Function()? onStart;
+  final Function()? onStats;
+
+
+  SettingsPage({this.onStart, this.onStats, Key? key}) : super(key: key);
 
   @override
   _SettingsPageState createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  double musicVolume = 0.5;
-  double gameVolume = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final AuthService _auth = AuthService();
     return Scaffold(
-      backgroundColor: Color.fromARGB(255, 255, 255, 255), // Tema gelap
-      body: SafeArea(
+      body: Container(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/background.jpg'),
+            fit: BoxFit.cover, // Menutupi seluruh layar
+          ),
+        ),
         child: Stack(
           children: [
-            // Konten utama dengan slider dan tombol akun, berada di tengah layar
-            Center(
+            // Konten utama dengan slider dan tombol akun, berada di tengah layar            
+              Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Music Volume
-                  Text(
-                    'Music Volume',
-                    style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0), fontSize: 20),
-                  ),
-                  Slider(
-                    value: musicVolume,
-                    min: 0,
-                    max: 1,
-                    divisions: 10,
-                    label: '${(musicVolume * 100).round()}',
-                    onChanged: (value) {
-                      setState(() {
-                        musicVolume = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  // Game Volume
-                  Text(
-                    'Game Volume',
-                    style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0), fontSize: 20),
-                  ),
-                  Slider(
-                    value: gameVolume,
-                    min: 0,
-                    max: 1,
-                    divisions: 10,
-                    label: '${(gameVolume * 100).round()}',
-                    onChanged: (value) {
-                      setState(() {
-                        gameVolume = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 30),
-                  // Tombol Akun
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const AccountPage()),
-                      );
-                    },
-                    child: const Text('Akun'),
-                  ),
+                children: [                                                      
+
+                  Container(
+                    width: 300,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/icons/button.png'),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        AudioManager.playClickSound();
+                        await _auth.signout();
+                        Navigator.pop(context);
+                      },
+                      style: ButtonStyle(
+                        minimumSize:
+                            MaterialStateProperty.all(const Size(0, 0)),
+                        backgroundColor:
+                            MaterialStateProperty.all(Colors.transparent),
+                        elevation: MaterialStateProperty.all(0),
+                        shape: MaterialStateProperty.all(RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        )),
+                        overlayColor:
+                            MaterialStateProperty.all(Colors.transparent),
+                      ),
+                      child: const Text(
+                        'Logout',
+                        style: TextStyle(
+                          fontFamily: 'Bestime',
+                          color: Color.fromARGB(255, 103, 75, 47),
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),                                                     
                 ],
               ),
             ),
+
             // Tombol X di pojok kanan atas untuk kembali ke halaman landing
             Positioned(
               top: 10,
               right: 10,
               child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.black, size: 30),
+                icon: Image.asset(
+                  'assets/icons/exit.png',
+                  width: 40,
+                  height: 40,
+                ),
                 onPressed: () {
-                  Navigator.pop(context); // Kembali ke halaman sebelumnya (LandingPage)
+                  AudioManager.playClickSound();
+                  Navigator.pop(context);
                 },
               ),
             ),

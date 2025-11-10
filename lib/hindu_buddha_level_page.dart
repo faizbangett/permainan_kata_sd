@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flame/game.dart';
-import 'setting_page.dart';
-import 'instruction_page.dart';
 import 'game/level1_hindubuddha.dart';
 import 'game/level2_hindubuddha.dart';
 import 'game/level3_hindubuddha.dart';
 import 'utils/level_manager.dart';
+import 'utils/audio_manager.dart';
 
 class HinduBuddhaLevelPage extends StatefulWidget {
   const HinduBuddhaLevelPage({Key? key}) : super(key: key);
@@ -15,8 +13,9 @@ class HinduBuddhaLevelPage extends StatefulWidget {
 }
 
 class _HinduBuddhaLevelPageState extends State<HinduBuddhaLevelPage> {
-  bool isLevel1Completed = true;
-  bool isLevel2Completed = true ;
+  bool isLevel1Completed = false;
+  bool isLevel2Completed = false;
+  bool isLevel3Completed = false;
 
   @override
   void initState() {
@@ -25,134 +24,226 @@ class _HinduBuddhaLevelPageState extends State<HinduBuddhaLevelPage> {
   }
 
   Future<void> _loadLevelStatus() async {
-    final level1Status = await LevelManager.isLevelCompleted(1);
-    final level2Status = await LevelManager.isLevelCompleted(2);
-    
+    final level1Status = await LevelManager.isLevelCompleted(1, 'hindu_buddha');
+    final level2Status = await LevelManager.isLevelCompleted(2, 'hindu_buddha');
+    final level3Status = await LevelManager.isLevelCompleted(3, 'hindu_buddha');
+
     setState(() {
       isLevel1Completed = level1Status;
       isLevel2Completed = level2Status;
+      isLevel3Completed = level3Status;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          GameWidget(game: BackgroundGame()),
-
-          // Tombol Setting dan Petunjuk
-          Positioned(
-            top: 20,
-            right: 20,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.help_outline, color: Color.fromARGB(255, 0, 0, 0)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const InstructionsPage()),
-                    );
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.settings, color: Color.fromARGB(255, 0, 0, 0)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const SettingsPage()),
-                    );
-                  },
-                ),
-              ],
-            ),
+      body: Container(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/background.jpg'),
+            fit: BoxFit.cover, // Menutupi seluruh layar
           ),
+        ),
+        child: Stack(
+          children: [
 
-          // Konten Utama
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'HINDU & BUDDHA',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Color.fromARGB(255, 0, 0, 0),
-                  ),
+            // Tombol Setting dan Petunjuk
+            Positioned(
+              top: 10,
+              right: 10,
+              child: IconButton(
+                icon: Image.asset(
+                  'assets/icons/exit.png',
+                  width: 40,
+                  height: 40,
                 ),
-                const SizedBox(height: 40),
-                // Level 1
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const Level1HinduBuddha(),
+                onPressed: () {
+                  AudioManager.playClickSound();
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+
+            // Konten Utama
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/icons/title.png'),
+                        fit: BoxFit.cover,
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(200, 50),
+                      // Opsional: tambahkan border radius jika ingin sudut melengkung
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24, vertical: 15),
+                    child: Text(
+                      'HINDU & BUDDHA',
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontFamily: 'Bestime',
+                        color: Color.fromARGB(225, 193,138,83),
+                        // Opsional: tambahkan shadow jika teks kurang terlihat
+                      ),
+                    ),
                   ),
-                  child: const Text('Level 1'),
-                ),
-                const SizedBox(height: 20),
-                // Level 2
-                ElevatedButton(
-                  onPressed: isLevel1Completed
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const Level2HinduBuddha(),
+                  const SizedBox(height: 30),
+
+                  // Level 1
+                  Container(
+                    width: 300,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/icons/button.png'),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: () {
+                        AudioManager.playClickSound();
+                        Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const Level1HinduBuddha(),
+                        ),
+                      );
+                    },
+                    style: ButtonStyle(
+                        minimumSize: MaterialStateProperty.all(const Size(0, 0)),
+                        backgroundColor: MaterialStateProperty.all(Colors.transparent),
+                        elevation: MaterialStateProperty.all(0),
+                        shape: MaterialStateProperty.all(RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        )),
+                        overlayColor: MaterialStateProperty.all(Colors.transparent),
+                      ),
+                      child: const Text(
+                        'Level 1',
+                        style: TextStyle(
+                          color: Color.fromARGB(255, 103, 75, 47),
+                          fontFamily: 'Bestime',
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Level 2
+                  Container(
+                    width: 300,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/icons/button.png'),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: isLevel1Completed? () {
+                        AudioManager.playClickSound();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const Level2HinduBuddha(),
+                              ),
+                            );
+                          }
+                        : null,
+                    style: ButtonStyle(
+                        minimumSize: MaterialStateProperty.all(const Size(0, 0)),
+                        backgroundColor: MaterialStateProperty.all(Colors.transparent),
+                        elevation: MaterialStateProperty.all(0),
+                        shape: MaterialStateProperty.all(RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        )),
+                        overlayColor: MaterialStateProperty.all(Colors.transparent),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            'Level 2',
+                            style: TextStyle(
+                              color: isLevel1Completed ? Color.fromARGB(255, 103, 75, 47) : Color.fromARGB(255, 103, 75, 47).withOpacity(0.5),
+                              fontFamily: 'Bestime',
+                              fontSize: 14,
                             ),
-                          );
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(200, 50),
-                  ),
-                  child: const Text('Level 2'),
-                ),
-                const SizedBox(height: 20),
-                // Level 3
-                ElevatedButton(
-                  onPressed: isLevel2Completed
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const Level3HinduBuddha(),
+                          ),
+                          if (!isLevel1Completed)
+                            Icon(
+                              Icons.lock,
+                              color: Colors.white.withOpacity(0.7),
+                              size: 24,
                             ),
-                          );
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(200, 50),
+                        ],
+                      ),
+                    ),
                   ),
-                  child: const Text('Level 3'),
-                ),
-              ],
+                  const SizedBox(height: 20),
+
+                  // Level 3
+                  Container(
+                    width: 300,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/icons/button.png'),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: isLevel2Completed? () {
+                        AudioManager.playClickSound();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const Level3HinduBuddha(),
+                              ),
+                            );
+                          }
+                        : null,
+                    style: ButtonStyle(
+                        minimumSize: MaterialStateProperty.all(const Size(0, 0)),
+                        backgroundColor: MaterialStateProperty.all(Colors.transparent),
+                        elevation: MaterialStateProperty.all(0),
+                        shape: MaterialStateProperty.all(RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        )),
+                        overlayColor: MaterialStateProperty.all(Colors.transparent),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            'Level 3',
+                            style: TextStyle(
+                              color: isLevel2Completed ? Color.fromARGB(255, 103, 75, 47) : Color.fromARGB(255, 103, 75, 47).withOpacity(0.5),
+                              fontFamily: 'Bestime',
+                              fontSize: 14,
+                            ),
+                          ),
+                          if (!isLevel2Completed)
+                            Icon(
+                              Icons.lock,
+                              color: Colors.white.withOpacity(0.7),
+                              size: 24,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
-
-// Game kosong sebagai background
-class BackgroundGame extends FlameGame {
-  @override
-  Color backgroundColor() => Colors.white;
-  
-  @override
-  Future<void> onLoad() async {
-    // Bisa ditambahkan komponen lain jika diperlukan
-  }
-} 

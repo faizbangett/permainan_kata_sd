@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flame/game.dart';
-import 'package:flame/components.dart';
-import 'setting_page.dart';
-import 'instruction_page.dart';
-import 'hindu_buddha_level_page.dart';
-import 'muslim_level_page.dart';
+import 'package:permainan_kata_anak_sd/study_page.dart';
+import 'package:permainan_kata_anak_sd/play_page.dart';
+import 'utils/audio_manager.dart';
 
 class StartPage extends StatelessWidget {
   final Function(String) onKingdomSelected;
@@ -17,99 +14,89 @@ class StartPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          GameWidget(game: BackgroundGame()), // Background kosong dari Flame
-
-          // Tombol Setting dan Petunjuk
-          Positioned(
-            top: 20,
-            right: 20,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.help_outline, color: Color.fromARGB(255, 0, 0, 0)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const InstructionsPage()),
-                    );
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.settings, color: Color.fromARGB(255, 0, 0, 0)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const SettingsPage()),
-                    );
-                  },
-                ),
-              ],
-            ),
+      body: Container(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/background.jpg'),
+            fit: BoxFit.cover, // Menutupi seluruh layar
           ),
-
-          // Konten Utama
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'INDONESIAN KINGDOM',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Color.fromARGB(255, 0, 0, 0),
-                  ),
-                ),
-                const SizedBox(height: 40),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HinduBuddhaLevelPage(),
+        ),
+        child: Stack(
+          children: [
+            // Konten Utama
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      AudioManager.playClickSound();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              StudyPage(onKingdomSelected: onKingdomSelected),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        image: const DecorationImage(
+                          image: AssetImage('assets/icons/learning.png'),
+                          fit: BoxFit.contain,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(200, 50),
+                    ),
                   ),
-                  child: const Text('Hindu & Buddha'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MuslimLevelPage(),
+                  const SizedBox(height: 40),
+                  GestureDetector(
+                    onTap: () {
+                      AudioManager.playClickSound();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              PlayPage(onKingdomSelected: onKingdomSelected),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        image: const DecorationImage(
+                          image: AssetImage('assets/icons/playing.png'),
+                          fit: BoxFit.contain,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(200, 50),
+                    ),
                   ),
-                  child: const Text('Muslim'),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+
+            Positioned(
+              top: 10,
+              right: 10,
+              child: IconButton(
+                icon: Image.asset(
+                  'assets/icons/exit.png',
+                  width: 40,
+                  height: 40,
+                ),
+                onPressed: () {
+                  AudioManager.playClickSound();
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-
-// Game kosong sebagai background
-class BackgroundGame extends FlameGame {
-  @override
-  Color backgroundColor() => Colors.white;
-  
-  @override
-  Future<void> onLoad() async {
-    // Bisa ditambahkan komponen lain jika diperlukan
-  }
-} 
